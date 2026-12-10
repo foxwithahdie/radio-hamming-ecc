@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "string_methods.h"
+
 // How to parse a log line, for example:
 //
 //   (1763428750.210275) can0 545#0038 R

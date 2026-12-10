@@ -1,4 +1,7 @@
+#include "config_parser.h"
+#include "dbc_parser.h"
 #include "log_parser.h"
+#include "telemetry.h"
 #include "string_methods.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -57,8 +60,47 @@ int main(void) {
 
   printf("parsed %zu lines, skipped %zu\n", count_parsed, count_skipped);
 
-  // deal with info here
+  DBC dbc;
+  Config config;
+  if (!parse_dbc("data/mkvi.dbc", &dbc) ||
+      !parse_config("data/config.yml", &config)) {
+    free(data_list);
+    return 1;
+  }
+  size_t missing = verify_config(&config, &dbc);
+  printf("config: %zu entries, %zu found in the DBC, %zu missing\n",
+         config.entry_count, config.entry_count - missing, missing);
 
-  free(data_list);
+  // What can be sent: one Channel per configured signal
+  ChannelList channels;
+  if (!build_channels(&channels, &config, &dbc)) {
+    free(data_list);
+    return 1;
+  }
+
+  // The decoded values: one Sample per value, like data_list has one Data per
+  // line. sample_list[i].channel says which channel it belongs to.
+  size_t sample_count = 0;
+  Sample *sample_list =
+      decode_samples(&channels, data_list, count_parsed, &sample_count);
+  free(data_list); // everything needed is in channels and sample_list now
+  if (sample_list == NULL) {
+    return 1;
+  }
+
+  printf("%zu channels, %zu samples\n\n", channels.channel_count,
+         sample_count);
+  print_channels(stdout, &channels);
+  printf("\n");
+  print_samples(stdout, &channels, sample_list,
+                sample_count < 10 ? sample_count : 10);
+  if (write_samples_csv("build/decoded.csv", &channels, sample_list,
+                        sample_count)) {
+    printf("\nall samples written to build/decoded.csv\n");
+  }
+
+  // serialize channels and sample_list here
+
+  free(sample_list);
   return 0;
 }

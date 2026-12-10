@@ -5,19 +5,6 @@
 #include <stdio.h>
 #include <string.h>
 
-typedef struct frame_t {
-  char id[9];       // up to 8 hex digits
-  char bytes[8][3]; // two hex digits per data byte
-  uint8_t len;      // number of data bytes
-} Frame;
-
-typedef struct data_t {
-  double u_time;
-  char operation[8];
-  uint8_t is_received;
-  Frame frame;
-} Data;
-
 #define WITH(file_ptr, file_name, mode, ...)                                   \
   do {                                                                         \
     file_ptr = fopen(file_name, mode);                                         \

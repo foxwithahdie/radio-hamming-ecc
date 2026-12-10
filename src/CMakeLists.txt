@@ -1,9 +1,31 @@
 add_library(string_methods string_methods.c)
-
 target_include_directories(string_methods PUBLIC ../inc)
 
-add_executable(main-ecc main.c log_parser.c)
+add_library(log_parser log_parser.c)
+target_include_directories(log_parser PUBLIC ../inc)
+target_link_libraries(log_parser PUBLIC string_methods)
 
-target_include_directories(main-ecc PUBLIC ../inc)
+add_library(dbc_parser dbc_parser.c)
+target_include_directories(dbc_parser PUBLIC ../inc)
 
-target_link_libraries(main-ecc PUBLIC string_methods)
+add_library(decoder decoder.c)
+target_include_directories(decoder PUBLIC ../inc)
+target_link_libraries(decoder PUBLIC dbc_parser)
+
+add_library(config_parser config_parser.c)
+target_include_directories(config_parser PUBLIC ../inc)
+target_link_libraries(config_parser PUBLIC dbc_parser)
+
+add_library(telemetry telemetry.c)
+target_include_directories(telemetry PUBLIC ../inc)
+target_link_libraries(telemetry
+  PUBLIC config_parser dbc_parser log_parser
+  PRIVATE decoder)
+
+add_executable(main-ecc main.c)
+target_link_libraries(main-ecc PRIVATE
+  telemetry
+  config_parser
+  dbc_parser
+  log_parser
+  string_methods)
