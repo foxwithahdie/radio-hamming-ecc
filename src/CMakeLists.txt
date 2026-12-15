@@ -22,9 +22,19 @@ target_link_libraries(telemetry
   PUBLIC config_parser dbc_parser log_parser
   PRIVATE decoder)
 
+add_library(packet packet.c)
+target_include_directories(packet PUBLIC ../inc)
+target_link_libraries(packet PUBLIC telemetry)
+
+add_library(hamming hamming.c)
+target_include_directories(hamming PUBLIC ../inc)
+target_link_libraries(hamming PUBLIC packet)
+
 add_executable(main-ecc main.c)
 target_link_libraries(main-ecc PRIVATE
   telemetry
+  packet
+  hamming
   config_parser
   dbc_parser
   log_parser

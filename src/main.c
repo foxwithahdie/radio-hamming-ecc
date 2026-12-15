@@ -1,6 +1,8 @@
 #include "config_parser.h"
 #include "dbc_parser.h"
+#include "hamming.h"
 #include "log_parser.h"
+#include "packet.h"
 #include "telemetry.h"
 #include "string_methods.h"
 #include <stdint.h>
@@ -99,8 +101,36 @@ int main(void) {
     printf("\nall samples written to build/decoded.csv\n");
   }
 
-  // serialize channels and sample_list here
-
+  // packets[i] is the PACKET_SIZE bytes of packet i
+  size_t packet_count = 0;
+  PacketBytes *packets =
+      pack_samples(sample_list, sample_count, &packet_count);
   free(sample_list);
+  if (packets == NULL) {
+    return 1;
+  }
+  printf("\n%zu packets of %d bytes\n", packet_count, PACKET_SIZE);
+
+  // encoded[i] is the ENCODED_SIZE bytes of packets[i]
+  EncodedBytes *encoded = calloc(packet_count, sizeof(*encoded));
+  if (encoded == NULL && packet_count > 0) {
+    perror("calloc");
+    free(packets);
+    return 1;
+  }
+  for (size_t i = 0; i < packet_count; i++) {
+    encode_packet(packets[i], encoded[i]);
+  }
+  free(packets);
+
+  printf("first packet encoded:");
+  for (size_t i = 0; packet_count > 0 && i < ENCODED_SIZE; i++) {
+    printf(" %02X", encoded[0][i]);
+  }
+  printf("\n");
+
+  // send encoded here
+
+  free(encoded);
   return 0;
 }
