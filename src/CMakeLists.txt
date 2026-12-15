@@ -30,6 +30,9 @@ add_library(hamming hamming.c)
 target_include_directories(hamming PUBLIC ../inc)
 target_link_libraries(hamming PUBLIC packet)
 
+add_library(serial_port serial_port.c)
+target_include_directories(serial_port PUBLIC ../inc)
+
 add_executable(main-ecc main.c)
 target_link_libraries(main-ecc PRIVATE
   telemetry
@@ -38,4 +41,5 @@ target_link_libraries(main-ecc PRIVATE
   config_parser
   dbc_parser
   log_parser
-  string_methods)
+  string_methods
+  serial_port)
