@@ -17,7 +17,8 @@
 #define BIT_ERROR_RATE 0.01
 #define RANDOM_SEED 42
 
-int main(void) {
+int main(void)
+{
 
   size_t lines = 0;
 
@@ -25,13 +26,15 @@ int main(void) {
   WITH(file_ptr, "data/mk7_17.log", "r", {
     char line[512];
 
-    while (fgets(line, sizeof(line), file_ptr)) {
+    while (fgets(line, sizeof(line), file_ptr))
+    {
       lines++;
     }
   });
 
   Data *data_list = malloc(sizeof(*data_list) * lines);
-  if (data_list == NULL && lines > 0) {
+  if (data_list == NULL && lines > 0)
+  {
     perror("malloc");
     return 1;
   }
@@ -40,27 +43,34 @@ int main(void) {
 
   WITH(file_ptr, "data/mk7_17.log", "r", {
     char line[512];
-    for (size_t i = 0; i < lines; i++) {
-      if (fgets(line, sizeof(line), file_ptr) == NULL) {
+    for (size_t i = 0; i < lines; i++)
+    {
+      if (fgets(line, sizeof(line), file_ptr) == NULL)
+      {
         break;
       }
-      line[strcspn(line, "\n")] = '\0';
+      line[strcspn(line, "\r\n")] = '\0'; // works with LF or CRLF endings
 
       size_t alloc_size = split_alloc_size(line, " ");
       char **strings = malloc(sizeof(*strings) * alloc_size);
-      if (strings == NULL) {
+      if (strings == NULL)
+      {
         perror("malloc");
         break;
       }
       split(line, strings, " ");
 
-      if (parse_fields(strings, &data_list[count_parsed])) {
+      if (parse_fields(strings, &data_list[count_parsed]))
+      {
         count_parsed++;
-      } else {
+      }
+      else
+      {
         count_skipped++;
       }
 
-      for (size_t j = 0; strings[j] != NULL; j++) {
+      for (size_t j = 0; strings[j] != NULL; j++)
+      {
         free(strings[j]);
       }
       free(strings);
@@ -72,7 +82,8 @@ int main(void) {
   DBC dbc;
   Config config;
   if (!parse_dbc("data/mkvi.dbc", &dbc) ||
-      !parse_config("data/config.yml", &config)) {
+      !parse_config("data/config.yml", &config))
+  {
     free(data_list);
     return 1;
   }
@@ -82,7 +93,8 @@ int main(void) {
 
   // What can be sent: one Channel per configured signal
   ChannelList channels;
-  if (!build_channels(&channels, &config, &dbc)) {
+  if (!build_channels(&channels, &config, &dbc))
+  {
     free(data_list);
     return 1;
   }
@@ -93,7 +105,8 @@ int main(void) {
   Sample *sample_list =
       decode_samples(&channels, data_list, count_parsed, &sample_count);
   free(data_list); // everything needed is in channels and sample_list now
-  if (sample_list == NULL) {
+  if (sample_list == NULL)
+  {
     return 1;
   }
 
@@ -104,7 +117,8 @@ int main(void) {
   print_samples(stdout, &channels, sample_list,
                 sample_count < 10 ? sample_count : 10);
   if (write_samples_csv("build/decoded.csv", &channels, sample_list,
-                        sample_count)) {
+                        sample_count))
+  {
     printf("\nall samples written to build/decoded.csv\n");
   }
 
@@ -114,24 +128,28 @@ int main(void) {
       pack_samples(sample_list, sample_count, &packet_count);
   double start_time = sample_count > 0 ? sample_list[0].time : 0;
   free(sample_list);
-  if (packets == NULL) {
+  if (packets == NULL)
+  {
     return 1;
   }
   printf("\n%zu packets of %d bytes\n", packet_count, PACKET_SIZE);
 
   // encoded[i] is the ENCODED_SIZE bytes of packets[i]
   EncodedBytes *encoded = calloc(packet_count, sizeof(*encoded));
-  if (encoded == NULL && packet_count > 0) {
+  if (encoded == NULL && packet_count > 0)
+  {
     perror("calloc");
     free(packets);
     return 1;
   }
-  for (size_t i = 0; i < packet_count; i++) {
+  for (size_t i = 0; i < packet_count; i++)
+  {
     encode_packet(packets[i], encoded[i]);
   }
 
   printf("first packet encoded:");
-  for (size_t i = 0; packet_count > 0 && i < ENCODED_SIZE; i++) {
+  for (size_t i = 0; packet_count > 0 && i < ENCODED_SIZE; i++)
+  {
     printf(" %02X", encoded[0][i]);
   }
   printf("\n");
@@ -140,7 +158,8 @@ int main(void) {
   size_t flipped = 0;
   size_t damaged_packets = 0;
   size_t wrong_packets = 0;
-  for (size_t i = 0; i < packet_count; i++) {
+  for (size_t i = 0; i < packet_count; i++)
+  {
     size_t packet_flips =
         inject_errors(encoded[i], ENCODED_SIZE, BIT_ERROR_RATE);
     flipped += packet_flips;
@@ -157,12 +176,14 @@ int main(void) {
          damaged_packets, packet_count, damaged_packets - wrong_packets,
          wrong_packets);
 
-  if (packet_count > 0) {
+  if (packet_count > 0)
+  {
     PacketBytes decoded;
     Packet packet;
     Sample received[PACKET_SAMPLES];
     decode_packet(encoded[0], decoded);
-    if (unpack_packet(decoded, &packet)) {
+    if (unpack_packet(decoded, &packet))
+    {
       size_t received_count =
           unpack_samples(&packet, &channels, start_time, received);
       printf("\nfirst packet decoded:\n");
@@ -172,15 +193,18 @@ int main(void) {
   }
 
   int fd = serial_open(SERIAL_PORT);
-  if (fd == -1) {
+  if (fd == -1)
+  {
     free(encoded);
     return 1;
   }
   size_t sent = 0;
-  for (; sent < packet_count; sent++) {
+  for (; sent < packet_count; sent++)
+  {
     FrameBytes frame;
     build_frame(encoded[sent], frame);
-    if (serial_write(fd, frame, FRAME_SIZE) == -1) {
+    if (serial_write(fd, frame, FRAME_SIZE) == -1)
+    {
       break;
     }
   }

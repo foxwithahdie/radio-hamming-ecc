@@ -1,6 +1,7 @@
 #include "hamming.h"
 
-uint8_t hamming_encode(uint8_t nibble) {
+uint8_t hamming_encode(uint8_t nibble)
+{
   uint8_t d1 = (nibble >> 3) & 1;
   uint8_t d2 = (nibble >> 2) & 1;
   uint8_t d3 = (nibble >> 1) & 1;
@@ -22,7 +23,8 @@ uint8_t hamming_encode(uint8_t nibble) {
   return encoded_val;
 }
 
-uint8_t hamming_decode(uint8_t encoded_value) {
+uint8_t hamming_decode(uint8_t encoded_value)
+{
   uint8_t temp = encoded_value;
 
   // check 1
@@ -35,7 +37,8 @@ uint8_t hamming_decode(uint8_t encoded_value) {
       ((temp >> 3) & 1) ^ ((temp >> 2) & 1) ^ ((temp >> 1) & 1) ^ (temp & 1);
 
   uint8_t error_check_integer = (s3 << 2) | (s2 << 1) | s1;
-  if (error_check_integer != 0) {
+  if (error_check_integer != 0)
+  {
     temp ^=
         1 << (7 - error_check_integer); // idea is flip error_check_integer bit
   }
@@ -56,9 +59,11 @@ uint8_t hamming_decode(uint8_t encoded_value) {
   return nibble;
 }
 
-void encode_packet(const uint8_t *in, uint8_t *out) {
+void encode_packet(const uint8_t *in, uint8_t *out)
+{
   // loop
-  for (uint8_t i = 0; i < PACKET_SIZE; i++) {
+  for (uint8_t i = 0; i < PACKET_SIZE; i++)
+  {
     uint8_t curr_byte = in[i];
 
     uint8_t nibble_hi = (curr_byte >> 4);
@@ -77,8 +82,10 @@ void encode_packet(const uint8_t *in, uint8_t *out) {
   // TODO
 }
 
-void decode_packet(const uint8_t *in, uint8_t *out) {
-  for (uint8_t i = 0; i < ENCODED_SIZE; i += 2) {
+void decode_packet(const uint8_t *in, uint8_t *out)
+{
+  for (uint8_t i = 0; i < ENCODED_SIZE; i += 2)
+  {
     uint8_t encoded_hi = in[i];
     uint8_t encoded_lo = in[i + 1];
 

@@ -41,6 +41,7 @@ add_library(serial_port serial_port.c)
 target_include_directories(serial_port PUBLIC ../inc)
 
 add_executable(main-ecc main.c)
+target_include_directories(main-ecc PUBLIC ../inc)
 target_link_libraries(main-ecc PRIVATE
   telemetry
   packet
@@ -52,3 +53,19 @@ target_link_libraries(main-ecc PRIVATE
   log_parser
   string_methods
   serial_port)
+
+
+add_executable(ground-station-ecc ground_station.c)
+target_include_directories(ground-station-ecc PUBLIC ../inc)
+target_link_libraries(ground-station-ecc PRIVATE
+  telemetry
+  packet
+  hamming
+  error_injector
+  frame
+  config_parser
+  dbc_parser
+  log_parser
+  string_methods
+  serial_port
+)

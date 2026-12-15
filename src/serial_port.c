@@ -2,7 +2,7 @@
 #include <fcntl.h>   // open, O_RDWR, O_NOCTTY
 #include <stdio.h>   // perror
 #include <termios.h> // tcgetattr, tcsetattr, cfmakeraw, tcdrain
-#include <unistd.h>  // write, close
+#include <unistd.h>  // read, write, close
 
 #define BAUDRATE B57600
 
@@ -66,6 +66,18 @@ ssize_t serial_write(int fd, const void *buf, size_t len)
 
     tcdrain(fd);
     return sent;
+}
+
+ssize_t serial_read(int fd, void *buf, size_t size)
+{
+    // no loop like serial_write: the caller can't know how many bytes are
+    // coming, so hand back whatever has arrived
+    ssize_t n = read(fd, buf, size);
+    if (n == -1)
+    {
+        perror("read");
+    }
+    return n;
 }
 
 void serial_close(int fd)

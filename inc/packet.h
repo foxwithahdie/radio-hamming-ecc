@@ -40,7 +40,14 @@ void pack_packet(const Packet *packet, uint8_t *out);
 PacketBytes *pack_samples(const Sample *samples, size_t sample_count,
                           size_t *packet_count);
 
+// Read the PACKET_SIZE bytes of in back into out, the reverse of pack_packet.
+// Returns 0 if the count byte is more than PACKET_SAMPLES (a damaged packet).
 int unpack_packet(const uint8_t *in, Packet *out);
 
+// Turn the used samples of packet back into Samples, written to out, which
+// must have room for PACKET_SAMPLES. Each one's time is start_time plus the
+// packet's time_ms, and its value is worked out from the channel's signal.
+// Samples naming a channel that isn't in channels are skipped.
+// Returns how many samples were written.
 size_t unpack_samples(const Packet *packet, const ChannelList *channels,
                       double start_time, Sample *out);
