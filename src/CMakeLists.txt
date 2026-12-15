@@ -22,10 +22,14 @@ target_link_libraries(telemetry
   PUBLIC config_parser dbc_parser log_parser
   PRIVATE decoder)
 
+add_library(serial_port serial_port.c)
+target_include_directories(serial_port PUBLIC ../inc)
+
 add_executable(main-ecc main.c)
 target_link_libraries(main-ecc PRIVATE
   telemetry
   config_parser
   dbc_parser
   log_parser
-  string_methods)
+  string_methods
+  serial_port)
