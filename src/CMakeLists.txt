@@ -40,6 +40,10 @@ target_link_libraries(frame PUBLIC hamming)
 add_library(serial_port serial_port.c)
 target_include_directories(serial_port PUBLIC ../inc)
 
+add_library(receiver receiver.c)
+target_include_directories(receiver PUBLIC ../inc)
+target_link_libraries(receiver PUBLIC frame hamming packet serial_port)
+
 add_executable(main-ecc main.c)
 target_include_directories(main-ecc PUBLIC ../inc)
 target_link_libraries(main-ecc PRIVATE
@@ -68,4 +72,21 @@ target_link_libraries(ground-station-ecc PRIVATE
   log_parser
   string_methods
   serial_port
+  receiver
 )
+
+# The terminal dashboard needs ncurses (sudo apt install libncurses-dev).
+# Without it, everything else still builds.
+find_package(Curses)
+if(CURSES_FOUND)
+  add_executable(ground-station-gui ground_station_gui.c)
+  target_include_directories(ground-station-gui PRIVATE ${CURSES_INCLUDE_DIRS})
+  target_link_libraries(ground-station-gui PRIVATE
+    telemetry
+    config_parser
+    dbc_parser
+    receiver
+    ${CURSES_LIBRARIES})
+else()
+  message(STATUS "ncurses not found: skipping ground-station-gui")
+endif()
