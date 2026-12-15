@@ -52,3 +52,40 @@ PacketBytes *pack_samples(const Sample *samples, size_t sample_count,
   *packet_count = count;
   return packets;
 }
+
+int unpack_packet(const uint8_t *in, Packet *out) {
+  out->sequence = in[0];
+  out->time_ms = (uint32_t)in[1] | ((uint32_t)in[2] << 8) |
+                 ((uint32_t)in[3] << 16) | ((uint32_t)in[4] << 24);
+  out->count = in[5];
+
+  const uint8_t *next = in + 6;
+  for (int i = 0; i < PACKET_SAMPLES; i++) {
+    out->samples[i].channel = next[0];
+    out->samples[i].raw = (uint16_t)(next[1] | (next[2] << 8));
+    next += 3;
+  }
+
+  return out->count <= PACKET_SAMPLES;
+}
+
+size_t unpack_samples(const Packet *packet, const ChannelList *channels,
+                      double start_time, Sample *out) {
+  size_t count = 0;
+  for (size_t i = 0; i < packet->count && i < PACKET_SAMPLES; i++) {
+    PacketSample sample = packet->samples[i];
+    if (sample.channel >= channels->channel_count) {
+      continue;
+    }
+    const Signal *sig = &channels->channels[sample.channel].signal;
+    int64_t raw = sig->is_signed ? (int16_t)sample.raw : sample.raw;
+
+    out[count++] = (Sample){
+        .time = start_time + packet->time_ms / 1000.0,
+        .channel = sample.channel,
+        .raw = raw,
+        .value = (double)raw * sig->factor + sig->offset,
+    };
+  }
+  return count;
+}

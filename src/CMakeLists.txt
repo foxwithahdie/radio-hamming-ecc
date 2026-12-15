@@ -30,6 +30,13 @@ add_library(hamming hamming.c)
 target_include_directories(hamming PUBLIC ../inc)
 target_link_libraries(hamming PUBLIC packet)
 
+add_library(error_injector error_injector.c)
+target_include_directories(error_injector PUBLIC ../inc)
+
+add_library(frame frame.c)
+target_include_directories(frame PUBLIC ../inc)
+target_link_libraries(frame PUBLIC hamming)
+
 add_library(serial_port serial_port.c)
 target_include_directories(serial_port PUBLIC ../inc)
 
@@ -38,6 +45,8 @@ target_link_libraries(main-ecc PRIVATE
   telemetry
   packet
   hamming
+  error_injector
+  frame
   config_parser
   dbc_parser
   log_parser

@@ -39,3 +39,8 @@ void pack_packet(const Packet *packet, uint8_t *out);
 // Free it with free().
 PacketBytes *pack_samples(const Sample *samples, size_t sample_count,
                           size_t *packet_count);
+
+int unpack_packet(const uint8_t *in, Packet *out);
+
+size_t unpack_samples(const Packet *packet, const ChannelList *channels,
+                      double start_time, Sample *out);

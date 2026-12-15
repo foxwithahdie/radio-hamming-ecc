@@ -1,14 +1,21 @@
 #include "config_parser.h"
 #include "dbc_parser.h"
+#include "error_injector.h"
+#include "frame.h"
 #include "hamming.h"
 #include "log_parser.h"
 #include "packet.h"
+#include "serial_port.h"
 #include "telemetry.h"
 #include "string_methods.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#define SERIAL_PORT "/dev/ttyUSB0"
+#define BIT_ERROR_RATE 0.01
+#define RANDOM_SEED 42
 
 int main(void) {
 
@@ -105,6 +112,7 @@ int main(void) {
   size_t packet_count = 0;
   PacketBytes *packets =
       pack_samples(sample_list, sample_count, &packet_count);
+  double start_time = sample_count > 0 ? sample_list[0].time : 0;
   free(sample_list);
   if (packets == NULL) {
     return 1;
@@ -121,7 +129,6 @@ int main(void) {
   for (size_t i = 0; i < packet_count; i++) {
     encode_packet(packets[i], encoded[i]);
   }
-  free(packets);
 
   printf("first packet encoded:");
   for (size_t i = 0; packet_count > 0 && i < ENCODED_SIZE; i++) {
@@ -129,8 +136,57 @@ int main(void) {
   }
   printf("\n");
 
-  // send encoded here
+  srand(RANDOM_SEED);
+  size_t flipped = 0;
+  size_t damaged_packets = 0;
+  size_t wrong_packets = 0;
+  for (size_t i = 0; i < packet_count; i++) {
+    size_t packet_flips =
+        inject_errors(encoded[i], ENCODED_SIZE, BIT_ERROR_RATE);
+    flipped += packet_flips;
+    damaged_packets += packet_flips > 0;
+
+    PacketBytes decoded;
+    decode_packet(encoded[i], decoded);
+    wrong_packets += memcmp(decoded, packets[i], PACKET_SIZE) != 0;
+  }
+  free(packets);
+
+  printf("\nbit error rate %g: flipped %zu bits\n", BIT_ERROR_RATE, flipped);
+  printf("%zu of %zu packets damaged, %zu fully repaired, %zu still wrong\n",
+         damaged_packets, packet_count, damaged_packets - wrong_packets,
+         wrong_packets);
+
+  if (packet_count > 0) {
+    PacketBytes decoded;
+    Packet packet;
+    Sample received[PACKET_SAMPLES];
+    decode_packet(encoded[0], decoded);
+    if (unpack_packet(decoded, &packet)) {
+      size_t received_count =
+          unpack_samples(&packet, &channels, start_time, received);
+      printf("\nfirst packet decoded:\n");
+      print_samples(stdout, &channels, received, received_count);
+      printf("\n");
+    }
+  }
+
+  int fd = serial_open(SERIAL_PORT);
+  if (fd == -1) {
+    free(encoded);
+    return 1;
+  }
+  size_t sent = 0;
+  for (; sent < packet_count; sent++) {
+    FrameBytes frame;
+    build_frame(encoded[sent], frame);
+    if (serial_write(fd, frame, FRAME_SIZE) == -1) {
+      break;
+    }
+  }
+  serial_close(fd);
+  printf("sent %zu of %zu packets to %s\n", sent, packet_count, SERIAL_PORT);
 
   free(encoded);
-  return 0;
+  return sent == packet_count ? 0 : 1;
 }
